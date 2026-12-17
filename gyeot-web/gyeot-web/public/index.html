@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>곁 캠퍼스 AI 동행 비서</title>
-<meta name="claude:search" content="장애학생을 위한 캠퍼스 AI 동행 비서 웹 프로토타입. 말로 목적지를 묻는 음성 비서, 카메라로 앞을 읽어 주는 카메라 눈, 사진으로 장애물을 알리는 배리어 제보 화면이 있고, 옆에 AI 처리 과정과 캠퍼스 개략도가 보인다. 점자블록 노랑과 검정의 고대비 디자인.">
+<meta name="claude:search" content="장애학생을 위한 캠퍼스 AI 동행 비서 웹 프로토타입. 말로 목적지를 물으면 실제 캠퍼스 보행로로 계단이나 차도를 피하는 경로를 계산해 음성으로 안내하고, 카메라로 앞을 읽어 주며, 사진으로 장애물을 제보한다. 건물 윤곽과 길이 그려진 캠퍼스 지도와 AI 처리 과정 패널이 옆에 있다. 점자블록 노랑과 검정의 고대비 디자인.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#111111,#f4f4f4);--mute:light-dark(#555,#aaa);--line:light-dark(#dcdcdc,#333);--card:light-dark(#f5f5f3,#1c1c1c);--y:#ffd400;--yink:#111;--blue:light-dark(#0047c8,#7fb0ff);--red:light-dark(#c4161c,#ff6b6b);--ok:light-dark(#0a7a3d,#5fd38d)}
@@ -122,12 +122,38 @@ details.tt summary{font-weight:700;cursor:pointer;min-height:32px}
 .fac h3{margin:0;font-size:15px}
 .fac .tags span{font-size:12px}
 footer{max-width:1320px;margin:auto;padding:8px 20px 28px;font-size:13px;color:var(--mute)}
+.prof{border:2px solid #111;border-radius:999px;padding:6px 12px;font-weight:700;font-size:15px;background:transparent;min-height:44px;color:#111}
+.mapbox{position:relative;background:light-dark(#efeee6,#161616);touch-action:none;cursor:grab}
+.mapbox svg{display:block;width:100%;height:440px}
+.mapbox .zm{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.mapbox .zm button{width:40px;height:40px;border-radius:10px;border:2px solid #111;background:#fff;color:#111;font-weight:800;font-size:18px;cursor:pointer}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:8px 14px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:18px;height:4px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.mbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.mbar select{min-height:40px;font-size:15px;padding:6px 8px}
+.mbar label{display:flex;gap:6px;align-items:center;font-size:14px}
+.route{margin-top:10px;background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px}
+.route .sum{font-weight:800;font-size:17px}
+.route ol{margin:8px 0 0;padding-left:22px;font-size:15px;max-height:220px;overflow:auto}
+.route li.cur{background:var(--y);color:#111;font-weight:700;border-radius:6px}
+.route .modes2{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.route .modes2 button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:38px}
+.route .modes2 button[aria-pressed=true]{background:#111;color:var(--y);border-color:#111}
+dialog.wide{max-width:1100px}
+dialog.wide iframe{width:100%;height:70vh;border:0;display:block}
 </style>
 </head>
 <body>
 <header><div class="hin">
   <div class="logo">곁<small>캠퍼스 AI 동행 비서</small></div>
   <div class="sp"></div>
+  <label class="sr" for="prof">사용자 유형</label>
+  <select class="prof" id="prof">
+    <option value="blind">시각장애</option>
+    <option value="wheel">휠체어 이용</option>
+    <option value="deaf">청각장애</option>
+    <option value="walk">보행 보조</option>
+  </select>
   <span class="st" id="aiStat">AI 확인 중</span>
   <button class="pill" id="bigBtn" aria-pressed="false">큰 글씨</button>
   <button class="pill" id="voiceBtn" aria-pressed="true">음성 응답</button>
@@ -143,7 +169,7 @@ footer{max-width:1320px;margin:auto;padding:8px 20px 28px;font-size:13px;color:v
 <div>
 <section class="view on" id="v-assist" aria-labelledby="h-assist">
   <h1 id="h-assist">어디로 갈까요?</h1>
-  <p class="lead">마이크를 누르고 말하면 시간표와 캠퍼스 제보를 보고 답해요. 스페이스 바로도 켜고 끌 수 있어요.</p>
+  <p class="lead">마이크를 누르고 말하면 시간표, 건물 정보, 캠퍼스 제보를 보고 답한 뒤 실제 길로 경로를 계산해요. 스페이스 바로도 켜고 끌 수 있어요.</p>
   <div class="mic">
     <button class="mbtn" id="micBtn" aria-label="말하기 시작"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <div class="mlab" id="micLab">눌러서 말하기</div>
@@ -175,7 +201,7 @@ footer{max-width:1320px;margin:auto;padding:8px 20px 28px;font-size:13px;color:v
 
 <section class="view" id="v-report" aria-labelledby="h-report">
   <h1 id="h-report">막힌 길을 알려 주세요</h1>
-  <p class="lead">사진과 한 줄 설명을 올리면 AI가 종류, 심각도, 영향을 받는 학생을 분류해요. 분류된 제보는 음성 비서의 길 안내에 바로 반영돼요.</p>
+  <p class="lead">사진과 한 줄 설명을 올리면 AI가 종류, 심각도, 영향을 받는 학생을 분류해요. 분류된 제보는 음성 비서와 경로 계산에 바로 반영돼요.</p>
   <form class="rep" id="repForm">
     <label>사진<input type="file" id="repFile" accept="image/*" capture="environment"></label>
     <img class="thumb" id="repThumb" alt="올린 사진 미리보기">
@@ -188,10 +214,18 @@ footer{max-width:1320px;margin:auto;padding:8px 20px 28px;font-size:13px;color:v
 </section>
 </div>
 
-<aside aria-label="시연 패널">
-  <div class="panel map">
-    <h2>캠퍼스 지도 <span id="mapSrc">개략도 (예시 배치)</span></h2>
-    <svg id="map" viewBox="0 0 400 260" role="img" aria-label="캠퍼스 건물과 제보 위치"></svg>
+<aside aria-label="지도와 시연 패널">
+  <div class="panel">
+    <h2>동국대 서울캠퍼스 <span id="mapSrc">지도 불러오는 중</span></h2>
+    <div class="mapbox" id="mapbox">
+      <svg id="map" role="img" aria-label="캠퍼스 건물, 길, 경로"></svg>
+      <div class="zm"><button id="zIn" aria-label="확대">+</button><button id="zOut" aria-label="축소">−</button><button id="zFit" aria-label="전체 보기" style="font-size:13px">전체</button></div>
+    </div>
+    <div class="legend"><span><i style="background:#8fd19e"></i>보행로</span><span><i style="background:#c4161c"></i>계단</span><span><i style="background:#2f6b45"></i>차도</span><span><i style="background:#ffd400;outline:1px solid #111"></i>경로</span><span>■ 엘리베이터 · ● 출입구</span></div>
+    <div class="mbar">
+      <label for="startSel">출발</label><select id="startSel"></select>
+      <button class="btn alt" id="dioBtn" style="min-height:40px;padding:6px 12px">3D 지도로 보기</button>
+    </div>
     <div class="stats"><div><b id="sRep">0</b><span>열린 제보</span></div><div><b id="sAi">0</b><span>AI 호출</span></div><div><b id="sMs">-</b><span>최근 응답 시간</span></div></div>
   </div>
   <div class="panel" id="facPanel" hidden>
@@ -204,50 +238,52 @@ footer{max-width:1320px;margin:auto;padding:8px 20px 28px;font-size:13px;color:v
   </div>
 </aside>
 </main>
-<footer id="foot">데이터: <span id="srcs">예시 데이터</span>. 기본 제보와 예시 시간표는 시연용이에요. 실제 경로 계산은 팀의 GPS 길 안내가 맡고, 곁은 목적지와 주의 사항을 넘겨줘요.</footer>
+<footer>데이터: <span id="srcs">동국대학교 공식 캠퍼스맵 건물 목록</span>. 지도 © OpenStreetMap 기여자. 기본 제보와 예시 시간표는 시연용이에요. 계산된 경로는 지도 데이터 기준이라 실제 통행과 다를 수 있어요.</footer>
 
 <dialog id="dlg"><form method="dialog" id="setForm">
   <h2>AI 설정</h2>
-  <p class="note">배포한 사이트는 서버에 넣은 키로 동작해서 여기서 바꿀 필요가 없어요. 아래 직접 연결은 서버 없이 시험할 때만 쓰고, 키는 이 브라우저에만 저장돼요. 연결이 안 되면 자동으로 데모 모드로 돌아가요.</p>
+  <p class="note">배포한 사이트는 서버에 넣은 키로 동작해서 여기서 바꿀 필요가 없어요. 아래 직접 연결은 서버 없이 시험할 때만 쓰고, 키는 이 브라우저에만 저장돼요.</p>
   <label for="prov">연결 방식<select id="prov">
     <option value="auto">자동 (배포 서버 AI, 없으면 데모)</option>
     <option value="server">배포 서버 AI (키는 서버 환경변수)</option>
-    <option value="openai">OpenAI 호환 API (GPT, Solar, 대회 제공 API 등)</option>
-    <option value="anthropic">Anthropic API</option>
-    <option value="gemini">Google Gemini API</option>
+    <option value="openai">OpenAI 호환 API 직접 연결</option>
+    <option value="anthropic">Anthropic API 직접 연결</option>
+    <option value="gemini">Google Gemini API 직접 연결</option>
     <option value="demo">데모 모드 (인터넷 없이 시나리오 응답)</option>
   </select></label>
   <label for="base">API 주소 (OpenAI 호환만)<input type="text" id="base" placeholder="https://api.openai.com/v1"></label>
-  <label for="model">모델 이름<input type="text" id="model" placeholder="예: gpt-4o-mini, claude-haiku-5-5, gemini-2.5-flash"></label>
+  <label for="model">모델 이름<input type="text" id="model" placeholder="예: gpt-4o-mini, claude-haiku-5-5, gemini-3.5-flash-lite"></label>
   <label for="apikey">API 키<input type="password" id="apikey" autocomplete="off"></label>
   <div class="row"><button class="btn" value="save">저장</button><button class="btn alt" value="cancel">닫기</button></div>
 </form></dialog>
+<dialog id="dio" class="wide"><form method="dialog" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>팀 3D 캠퍼스 지도</b><button class="btn alt" style="min-height:40px">닫기</button></form><iframe id="dioFrame" title="동국대 3D 캠퍼스 지도" loading="lazy"></iframe></dialog>
 <div class="sr" aria-live="assertive" id="sayLive"></div>
-
 <script>
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('gyeot.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gyeot.'+k,JSON.stringify(v))}catch(e){}}};
 
-/* ---------- 예시 데이터 ---------- */
-let PLACES=[
- {id:'gate',name:'정문',x:200,y:236,acc:'평지, 버스 정류장 앞'},
- {id:'main',name:'본관',x:200,y:180,acc:'정면 계단 있음, 오른쪽 경사로 이용'},
- {id:'lib',name:'중앙도서관',x:120,y:150,acc:'1층 자동문, 엘리베이터 2대, 점자 안내판'},
- {id:'newEng',name:'신공학관',x:300,y:70,acc:'후문 쪽 입구가 평지, 엘리베이터 3대, 4층 중강당 4142'},
- {id:'wonheung',name:'원흥관',x:320,y:130,acc:'엘리베이터 1대, 신공학관과 연결 통로'},
- {id:'jungbo',name:'정보문화관',x:250,y:120,acc:'P관과 Q관, 엘리베이터 각 1대'},
- {id:'myungjin',name:'명진관',x:150,y:95,acc:'오래된 건물, 입구 계단 3칸, 경사로 없음'},
- {id:'manhae',name:'만해관',x:80,y:200,acc:'엘리베이터 1대, 장애인 화장실 1층'},
- {id:'sangrok',name:'상록원',x:60,y:120,acc:'학생식당, 2층과 3층 엘리베이터 이용'},
- {id:'hakrim',name:'학림관',x:350,y:200,acc:'경사 심한 언덕 위, 셔틀 정류장 가까움'},
-];
+/* ---------- 동국대 공식 캠퍼스맵 건물 목록 (번호, 편의시설) ---------- */
+const OFFICIAL=[
+ [1,'myungjin','명진관','프린터 1층, 라운지, 화장실'],[2,'main','본관','카페, 무인발급기 3층, 화장실'],[3,'manhae','만해관','프린터 2층'],
+ [4,'law','법학관','편의점, 프린터'],[5,'jeonggak','정각원',''],[6,'hyehwa','혜화관','카페, 편의점, 무인발급기 1층, 화장실'],
+ [7,'hyehwaAnnex','혜화별관',''],[8,'biz','경영관','식당 B1층, 편의점, 화장실'],[9,'social','사회과학관','라운지, 복사실 2층, ATM, 화장실'],
+ [10,'culture','문화관','편의점, 무인발급기 1층'],[11,'hakseul','학술관','화장실'],[12,'museum','박물관',''],[13,'dahyang','다향관','세미나실, 화장실'],
+ [14,'geumgang','금강관',''],[15,'gym','체육관',''],[16,'hakrim','학림관','편의점, 복사실 B1층, ATM, 화장실'],[17,'gyesanA','계산관A',''],
+ [18,'gyesanB','계산관B',''],[19,'student','학생회관','라운지'],[20,'jungboQ','정보문화관Q','화장실'],[21,'jungbo','정보문화관P','복사실 3층, 화장실'],
+ [22,'wonheung','원흥관','편의점, 라운지, 화장실'],[24,'wonheungAnnex','원흥별관',''],[25,'dorm','남산학사','편의점, 식당, ATM'],
+ [26,'newEng','신공학관','무인발급기 9층, 샤워실, 화장실'],[27,'science','과학관','화장실'],[28,'lib','중앙도서관','편의점, 복사실 B1층, 무인발급기, 화장실'],
+ [29,'sangrok','상록원','학생식당, 편의점, 문구점'],[30,'banya','반야관',''],[31,'myungsim','명심관',''],[37,'field','대운동장',''],
+ [39,'gate','정문',''],[40,'hyehwamun','혜화문',''],[41,'back','후문','']];
+/* 지도 데이터를 못 받을 때 쓰는 개략 배치 */
+const SKETCH={gate:[200,236],main:[200,180],lib:[120,150],newEng:[300,70],wonheung:[320,130],jungbo:[250,120],myungjin:[150,95],manhae:[80,200],sangrok:[60,120],hakrim:[350,200]};
+let PLACES=OFFICIAL.map(([no,id,name,amen])=>({no,id,name,amen,x:SKETCH[id]?.[0],y:SKETCH[id]?.[1]}));
 let PL=Object.fromEntries(PLACES.map(p=>[p.id,p]));
 const TT_SAMPLE=[
  {t:'09:00',e:'10:15',c:'사회복지개론',p:'manhae',room:'만해관 304호'},
  {t:'10:30',e:'11:45',c:'자료구조',p:'newEng',room:'신공학관 3173호'},
- {t:'13:30',e:'14:45',c:'데이터베이스',p:'jungbo',room:'정보문화관 Q407호'},
+ {t:'13:30',e:'14:45',c:'데이터베이스',p:'jungboQ',room:'정보문화관 Q407호'},
  {t:'15:00',e:'16:15',c:'창업과 혁신',p:'wonheung',room:'원흥관 E201호'},
 ];
 let TT_ALL=store.get('timetable',null)||TT_SAMPLE;
@@ -255,22 +291,29 @@ const DAYS='일월화수목금토';
 let TIMETABLE=[];
 function todayTT(){const d=DAYS[new Date().getDay()];TIMETABLE=TT_ALL.filter(c=>!c.d||c.d===d).sort((a,b)=>a.t.localeCompare(b.t));if(!TIMETABLE.length)TIMETABLE=TT_ALL.slice(0,6)}
 todayTT();
-const PROFILE={name:'시연 사용자',type:'시각장애(전맹)',needs:'화면 대신 음성, 계단 경고, 점자블록 경로 선호'};
+const PROFILES={
+ blind:{label:'시각장애',needs:'화면 대신 음성, 계단과 차도 경고, 방향은 시계 방향으로',mode:'safe',speed:.8},
+ wheel:{label:'휠체어 이용',needs:'계단 없는 길, 경사로와 엘리베이터, 단차 경고',mode:'wheel',speed:1},
+ deaf:{label:'청각장애',needs:'모든 안내를 글자로, 소리 신호 대신 화면 표시',mode:'short',speed:1.2},
+ walk:{label:'보행 보조',needs:'계단과 급경사 최소화, 쉬어 갈 곳',mode:'wheel',speed:.7},
+};
+let prof=store.get('profile','blind');
+const P=()=>PROFILES[prof];
 const SEED=[
- {id:'s1',place:'wonheung',cat:'엘리베이터 고장',sev:3,who:['휠체어','시각장애'],summary:'원흥관 엘리베이터 점검 중, 오늘 18시까지 사용 불가',advice:'신공학관 연결 통로 엘리베이터로 우회',t:Date.now()-36e5,open:true,seed:true},
+ {id:'s1',place:'wonheung',cat:'엘리베이터 고장',sev:3,who:['휠체어','시각장애'],summary:'원흥관 엘리베이터 점검 중, 오늘 18시까지 사용 불가',advice:'신공학관 쪽 엘리베이터로 우회',t:Date.now()-36e5,open:true,seed:true},
  {id:'s2',place:'main',cat:'공사 구간',sev:2,who:['시각장애','휠체어'],summary:'본관 앞 보도블록 교체 공사로 점자블록 끊김',advice:'도서관 쪽 보행로로 돌아가기',t:Date.now()-72e5,open:true,seed:true},
 ];
 let reports=store.get('reports',null)||SEED;
+reports.forEach(r=>{if(!PL[r.place])r.place='main'});
 
-/* ---------- 상태 ---------- */
-let voiceOn=true, aiCalls=0, lastSpeech='';
+let voiceOn=prof!=='deaf', aiCalls=0, lastSpeech='';
 const S=store.get('settings',{prov:'auto',base:'https://api.openai.com/v1',model:'',key:''});
 
 /* ---------- 음성 출력 ---------- */
 let tts=null;
-function koVoice(){return speechSynthesis?.getVoices?.().find(v=>/ko/i.test(v.lang))}
+function koVoice(){return window.speechSynthesis?.getVoices?.().find(v=>/ko/i.test(v.lang))}
 async function say(text){
-  lastSpeech=text; $('sayLive').textContent=text;
+  lastSpeech=text;$('sayLive').textContent=text;
   if(!voiceOn||!text)return;
   try{
     if(window.speechSynthesis&&koVoice()){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.voice=koVoice();u.rate=1.05;speechSynthesis.speak(u);return}
@@ -284,7 +327,7 @@ function hush(){try{speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){
 let sample=null,server=null,FAC=[];
 const AI={
   mode(){if(S.prov==='auto')return server?.ok?'server':sample?'claude':'demo';if(S.prov==='server')return server?.ok?'server':'demo';if(S.prov!=='demo'&&!S.key)return 'demo';return S.prov},
-  label(){return {server:'서버 AI · '+(server?.model||''),claude:'내장 Claude',openai:'OpenAI 호환 · '+(S.model||'모델 미지정'),anthropic:'Anthropic · '+(S.model||'claude-haiku-5-5'),gemini:'Gemini · '+(S.model||'gemini-2.5-flash'),demo:'데모 모드'}[this.mode()]},
+  label(){return {server:'서버 AI · '+(server?.model||''),claude:'내장 Claude',openai:'OpenAI 호환 · '+(S.model||'모델 미지정'),anthropic:'Anthropic · '+(S.model||'claude-haiku-5-5'),gemini:'Gemini · '+(S.model||'gemini-3.5-flash-lite'),demo:'데모 모드'}[this.mode()]},
   async ask(system,user,img){
     const m=this.mode();
     if(m==='server'){
@@ -308,87 +351,256 @@ const AI={
     }
     if(m==='gemini'){
       const parts=[{text:user}];if(img)parts.push({inline_data:{mime_type:img.mime,data:img.b64}});
-      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:[{parts}],generationConfig:{temperature:.3,responseMimeType:'application/json'}})});
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model||'gemini-3.5-flash-lite'}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:[{parts}],generationConfig:{temperature:.3,responseMimeType:'application/json'}})});
       if(!r.ok)throw new Error('API '+r.status);const j=await r.json();return j.candidates[0].content.parts.map(p=>p.text).join('');
     }
     throw new Error('demo');
   }
 };
 function parseJSON(t){const s=String(t).replace(/```json|```/g,'');const a=s.indexOf('{'),b=s.lastIndexOf('}');return JSON.parse(s.slice(a,b+1))}
-
-/* 파이프라인 패널 */
 function pipe(steps){$('pipe').innerHTML=steps.map((s,i)=>`<div class="step ${s.st||''}"><i>${s.st==='done'?'✓':i+1}</i><div><b>${esc(s.t)}</b>${s.pre?`<pre>${esc(s.pre)}</pre>`:esc(s.d||'')}</div></div>`).join('')}
-async function run(kind,system,user,img,demoFn){
+async function run(kind,system,user,img,demoFn,extra){
   const mode=AI.mode(),t0=performance.now();
-  const ctxNote=kind==='tt'?'시간표 캡처 1장':kind==='assist'?`시간표 ${TIMETABLE.length}개, 장소 ${PLACES.length}곳, 열린 제보 ${openReps().length}건`:kind==='eye'?'카메라 사진 1장 + 모드별 지시':'사진 + 설명 + 장소';
+  const ctxNote=kind==='tt'?'시간표 캡처 1장':kind==='assist'?`시간표 ${TIMETABLE.length}개, 건물 ${PLACES.length}곳(공식 목록${OSM?' + 지도 출입구·엘리베이터':''}${FAC.length?' + 공공데이터 편의시설':''}), 열린 제보 ${openReps().length}건`:kind==='eye'?'카메라 사진 1장 + 모드별 지시':'사진 + 설명 + 장소';
   const base=[{t:'입력',d:user.split('\n').pop().slice(0,140),st:'done'},{t:'함께 넣은 맥락',d:ctxNote,st:'done'}];
   pipe([...base,{t:AI.label()+'에 요청 중',d:'짧은 JSON으로 답하도록 지시했어요',st:'run'}]);
   let out,used=mode,err='';
   try{if(mode==='demo')throw new Error('demo');out=parseJSON(await AI.ask(system,user,img))}
   catch(e){if(e.message!=='demo')err=e.message;used='demo';await new Promise(r=>setTimeout(r,450));out=demoFn()}
   const ms=Math.round(performance.now()-t0);aiCalls++;$('sAi').textContent=aiCalls;$('sMs').textContent=(ms/1000).toFixed(1)+'초';
-  pipe([...base,{t:(used==='demo'?'데모 응답':AI.label()+' 응답')+(err?` (연결 실패: ${err}, 데모로 대체)`:''),pre:JSON.stringify(out,null,2),st:'done'},{t:'음성으로 읽기',d:'응답의 핵심 문장을 한국어 음성으로 읽어요',st:'done'}]);
+  lastPipe=[...base,{t:(used==='demo'?'데모 응답':AI.label()+' 응답')+(err?` (연결 실패: ${err}, 데모로 대체)`:''),pre:JSON.stringify(out,null,2),st:'done'}];
+  pipe([...lastPipe,{t:'음성으로 읽기',d:'응답의 핵심 문장을 한국어 음성으로 읽어요',st:'done'}]);
   return out;
 }
+let lastPipe=[];
+
+/* ---------- 지도 데이터 (오픈스트리트맵) ---------- */
+let OSM=null;
+const norm=s=>String(s||'').replace(/동국대학교|동국대|\s|\(.*?\)/g,'');
+function matchOfficial(p,b){
+  const n=norm(b.name);if(!n)return false;
+  const core=p.name.replace(/[A-Z0-9]+$/,''),suf=p.name.slice(core.length);
+  if(!n.includes(core)&&!(core.includes(n)&&n.length>=2))return false;
+  if(suf&&!n.includes(suf))return /[A-Z]$/.test(n)?false:suf==='P'||suf==='1';
+  return true;
+}
+const M={lat0:37.558,kx:111320*Math.cos(37.558*Math.PI/180),ky:110540};
+const xy=(lat,lon)=>[(lon-126.99)*M.kx,(37.565-lat)*M.ky];
+const dist=(a,b)=>Math.hypot((a[0]-b[0])*M.ky,(a[1]-b[1])*M.kx);
+function centroid(c){let a=0,b=0;c.forEach(p=>{a+=p[0];b+=p[1]});return[a/c.length,b/c.length]}
+let G=null;
+function buildGraph(){
+  const adj=new Map(),add=(a,b,e)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push({to:b,...e})};
+  for(const w of OSM.ways){if(w.k==='campus')continue;for(let i=1;i<w.n.length;i++){const a=w.n[i-1],b=w.n[i],pa=OSM.pts[a],pb=OSM.pts[b];if(!pa||!pb)continue;const d=dist(pa,pb);add(a,b,{d,k:w.k,w});add(b,a,{d,k:w.k,w})}}
+  G={adj,ids:[...adj.keys()]};
+}
+function nearestNode(ll,avoidRoad){let best=null,bd=1e9;for(const id of G.ids){const p=OSM.pts[id];const d=dist(p,ll)*(avoidRoad&&G.adj.get(id).every(e=>e.k==='road')?1.6:1);if(d<bd){bd=d;best=id}}return{id:best,d:bd}}
+const COST={short:{foot:1,indoor:1,road:1,steps:1},safe:{foot:1,indoor:1,road:2.5,steps:3},wheel:{foot:1,indoor:1,road:1.4,steps:Infinity}};
+function dijkstra(src,targets,mode){
+  const C=COST[mode],dd=new Map([[src,0]]),prev=new Map(),H=[[0,src]],tset=new Set(targets);
+  const push=x=>{H.push(x);let i=H.length-1;while(i>0){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
+  const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let a=2*i+1,b=a+1,m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return t};
+  while(H.length){const[c,u]=pop();if(c>(dd.get(u)??1e18))continue;if(tset.has(u)){const path=[u];let x=u;while(prev.has(x)){const e=prev.get(x);path.push(e.from);x=e.from}path.reverse();return{path,edges:path.slice(1).map((id,i)=>prev.get(id))}}
+    for(const e of G.adj.get(u)||[]){const k=e.k==='steps'&&e.w.wc!=='yes'?'steps':e.k;const w=C[k];if(!isFinite(w))continue;const nc=c+e.d*w;if(nc<(dd.get(e.to)??1e18)){dd.set(e.to,nc);prev.set(e.to,{from:u,...e});push([nc,e.to])}}}
+  return null;
+}
+const bearing=(a,b)=>Math.atan2((b[1]-a[1])*M.kx,(b[0]-a[0])*M.ky)*180/Math.PI;
+function clockDir(delta){delta=((delta%360)+540)%360-180;if(Math.abs(delta)<25)return'직진';const h=Math.round(((delta+360)%360)/30)||12;return delta>0?`오른쪽 ${h}시 방향으로`:`왼쪽 ${h}시 방향으로`}
+function plainDir(delta){delta=((delta%360)+540)%360-180;if(Math.abs(delta)<25)return'직진';if(Math.abs(delta)>150)return'뒤로 돌아';return(Math.abs(delta)<60?'살짝 ':'')+(delta>0?'오른쪽으로':'왼쪽으로')}
+function makeSteps(r,startLL,endLL,dest){
+  const segs=[];
+  for(const e of r.edges){const a=OSM.pts[e.from],b=OSM.pts[e.to];const br=bearing(a,b),k=e.k==='indoor'?'foot':e.k;const L=segs[segs.length-1];
+    if(L&&L.k===k&&Math.abs(((br-L.br)%360+540)%360-180)<30){L.d+=e.d;L.br=br;L.to=b;if(e.w.name)L.name=e.w.name}else segs.push({k,d:e.d,br,br0:br,from:a,to:b,name:e.w.name})}
+  const merged=[];for(const s of segs){const L=merged[merged.length-1];if(L&&s.d<6&&s.k===L.k){L.d+=s.d;L.br=s.br;continue}merged.push(s)}
+  const dirf=prof==='blind'?clockDir:plainDir,out=[];
+  merged.forEach((s,i)=>{const m=Math.max(1,Math.round(s.d/5)*5);let turn=i===0?'출발해서':dirf(s.br0-merged[i-1].br);
+    let t=`${turn} ${m}m 이동`;if(s.k==='steps')t=`${turn} 계단 구간 ${m}m. 난간을 잡고 천천히 가세요`;else if(s.k==='road')t=`${turn} 차도 구간 ${m}m. 차량에 주의하세요`;
+    out.push({t,k:s.k,d:s.d,at:s.from})});
+  const last=Math.round(dist(OSM.pts[r.path[r.path.length-1]],endLL));
+  out.push({t:`${dest.name}${last>8?` 출입구까지 약 ${last}m 남았어요. 도착 후 카메라 눈으로 입구를 확인하세요`:' 출입구에 도착했어요'}`,k:'end',d:last,at:endLL});
+  return out;
+}
+let ROUTE=null,routeMode=null,stepIdx=-1;
+function startLL(){const v=$('startSel').value;if(v==='gps'&&GPS)return GPS;const p=PL[v]||PL.newEng;return p?.ll||null}
+function routeTo(dest,mode){
+  if(!OSM||!G||!dest?.ll)return null;
+  const s=startLL();if(!s)return null;
+  mode=mode||routeMode||P().mode;
+  const ents=OSM.points.filter(p=>p.k==='entrance'&&dest.bid&&dest.bid.includes(p.b));
+  const cands=(mode==='wheel'&&ents.some(e=>e.wc==='yes')?ents.filter(e=>e.wc==='yes'):ents).map(e=>[e.lat,e.lon]);
+  if(!cands.length)cands.push(dest.ll);
+  const tn=cands.map(c=>({c,n:nearestNode(c,mode==='safe')}));
+  const sn=nearestNode(s,mode==='safe');
+  const r=dijkstra(sn.id,tn.map(t=>t.n.id),mode);if(!r)return{fail:true,mode};
+  const end=tn.find(t=>t.n.id===r.path[r.path.length-1]).c;
+  const steps=makeSteps(r,s,end,dest);
+  const total=steps.reduce((a,b)=>a+b.d,0)+sn.d;
+  const reps=openReps().filter(x=>x.place===dest.id);
+  return{dest,mode,path:r.path,start:s,end,steps,total,min:Math.max(1,Math.round(total/P().speed/60)),nSteps:steps.filter(x=>x.k==='steps').length,nRoad:steps.filter(x=>x.k==='road').length,reps};
+}
+const MODEL_LABEL={short:'최단 거리',safe:'차도·계단 피하기',wheel:'계단 없는 길'};
+function routeSummary(R){if(!R)return'';if(R.fail)return`${MODEL_LABEL[R.mode]} 조건으로는 이어지는 길을 지도에서 찾지 못했어요`;return`${R.dest.name}까지 약 ${Math.round(R.total)}m, ${R.min}분 (${MODEL_LABEL[R.mode]}). 계단 구간 ${R.nSteps}곳, 차도 구간 ${R.nRoad}곳`}
+
+/* ---------- 지도 그리기 ---------- */
+let VB=null,FULL=null,dest=null,GPS=null;
+function fitAll(){if(OSM){const xs=[],ys=[];OSM.buildings.forEach(b=>b.c.forEach(p=>{const[x,y]=xy(p[0],p[1]);xs.push(x);ys.push(y)}));const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);FULL=[x0-20,y0-20,x1-x0+40,y1-y0+40]}else FULL=[0,0,400,260];VB=[...FULL];drawMap()}
+function drawMap(){
+  const svg=$('map');if(!VB)return;
+  svg.setAttribute('viewBox',VB.join(' '));
+  if(!OSM)return drawSketch();
+  const fs=VB[2]/50,sw=VB[2]/400,pp=c=>c.map(p=>xy(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ');
+  let s='';
+  for(const w of OSM.ways.filter(w=>w.k==='campus'))s+=`<polygon points="${pp(w.n.map(id=>OSM.pts[id]).filter(Boolean))}" style="fill:light-dark(#e4ead9,#1d231b)"/>`;
+  const st={road:`stroke:#2f6b45;stroke-width:${sw*7}`,foot:`stroke:#8fd19e;stroke-width:${sw*3.5}`,indoor:`stroke:#8fd19e;stroke-width:${sw*2.5};stroke-dasharray:${sw*4} ${sw*3}`,steps:`stroke:#c4161c;stroke-width:${sw*4};stroke-dasharray:${sw*2} ${sw*1.5}`};
+  for(const k of['road','foot','indoor','steps'])for(const w of OSM.ways.filter(w=>w.k===k))s+=`<polyline points="${pp(w.n.map(id=>OSM.pts[id]).filter(Boolean))}" style="fill:none;${st[k]};stroke-linecap:round;stroke-linejoin:round"/>`;
+  const sel=new Set(dest?.bid||[]);
+  for(const b of OSM.buildings){const on=sel.has(b.id);s+=`<polygon points="${pp(b.c)}" style="fill:${on?'#ffd400':'light-dark(#d9d2c3,#34302a)'};stroke:${on?'#111':'light-dark(#a99f8c,#4a443b)'};stroke-width:${sw*(on?3:1)}"><title>${esc(b.name||'건물')}</title></polygon>`}
+  if(ROUTE&&!ROUTE.fail){const c=[ROUTE.start,...ROUTE.path.map(id=>OSM.pts[id]),ROUTE.end];s+=`<polyline points="${pp(c)}" style="fill:none;stroke:#111;stroke-width:${sw*11};stroke-linecap:round;stroke-linejoin:round"/><polyline points="${pp(c)}" style="fill:none;stroke:#ffd400;stroke-width:${sw*6};stroke-linecap:round;stroke-linejoin:round"/>`;
+    if(stepIdx>=0&&ROUTE.steps[stepIdx]){const[x,y]=xy(...ROUTE.steps[stepIdx].at);s+=`<circle cx="${x}" cy="${y}" r="${sw*14}" style="fill:none;stroke:#0047c8;stroke-width:${sw*4}"/>`}}
+  for(const p of OSM.points){const[x,y]=xy(p.lat,p.lon);if(p.k==='elevator')s+=`<rect x="${x-sw*5}" y="${y-sw*5}" width="${sw*10}" height="${sw*10}" fill="#0047c8"><title>엘리베이터</title></rect>`;else if(p.k==='entrance')s+=`<circle cx="${x}" cy="${y}" r="${sw*(p.wc==='yes'?5:3.5)}" fill="${p.wc==='yes'?'#0a7a3d':'#6b6b6b'}"><title>출입구${p.wc==='yes'?' (휠체어 가능)':''}</title></circle>`}
+  for(const p of PLACES){if(!p.ll)continue;const[x,y]=xy(...p.ll),on=p===dest;s+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="${fs*(on?1.25:.95)}" font-weight="${on?800:700}" style="fill:${on?'#111':'currentColor'};paint-order:stroke;stroke:${on?'#ffd400':'light-dark(#efeee6,#161616)'};stroke-width:${fs*.35}">${p.no<38?p.no+' ':''}${esc(p.name)}</text>`}
+  const seen={};for(const r of openReps()){const p=PL[r.place];if(!p?.ll)continue;const k=seen[r.place]=(seen[r.place]||0)+1;const[x,y]=xy(...p.ll);s+=`<g><circle cx="${x+fs*2.2+k*fs*.6}" cy="${y-fs*1.3}" r="${fs*.75}" fill="${['','#0047c8','#e08a00','#c4161c'][r.sev]}" stroke="#fff" stroke-width="${sw*2}"/><text x="${x+fs*2.2+k*fs*.6}" y="${y-fs*1.3}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="#fff">!</text><title>${esc(r.cat)}</title></g>`}
+  const me=startLL();if(me){const[x,y]=xy(...me);s+=`<circle cx="${x}" cy="${y}" r="${sw*9}" fill="#0047c8" stroke="#fff" stroke-width="${sw*4}"/><text x="${x}" y="${y+fs*1.6}" text-anchor="middle" font-size="${fs*.9}" font-weight="800" style="fill:#0047c8;paint-order:stroke;stroke:#fff;stroke-width:${fs*.3}">출발</text>`}
+  svg.innerHTML=s;svg.style.color='var(--ink)';
+}
+function drawSketch(){
+  const you=PL.gate,d=dest;
+  let s=`<path d="M20 250 Q200 200 380 250" style="stroke:light-dark(#d8d3c4,#2c2c2c)" stroke-width="18" fill="none"/>`;
+  if(d?.x)s+=`<line x1="${you.x}" y1="${you.y}" x2="${d.x}" y2="${d.y}" stroke="#111" stroke-width="4" stroke-dasharray="8 6"/><line x1="${you.x}" y1="${you.y}" x2="${d.x}" y2="${d.y}" stroke="#ffd400" stroke-width="2" stroke-dasharray="8 6"/>`;
+  s+=PLACES.filter(p=>p.x).map(p=>{const on=p===d;return `<g><rect x="${p.x-30}" y="${p.y-13}" width="60" height="26" rx="6" style="fill:${on?'#ffd400':'light-dark(#fff,#262626)'};stroke:${on?'#111':'light-dark(#999,#555)'}" stroke-width="${on?3:1.5}"/><text x="${p.x}" y="${p.y+4.5}" text-anchor="middle" font-size="11" font-weight="${on?800:600}" fill="${on?'#111':'currentColor'}">${esc(p.name)}</text></g>`}).join('');
+  $('map').innerHTML=s;$('map').style.color='var(--ink)';
+}
+/* 확대, 이동 */
+function zoom(f,cx,cy){if(!VB)return;cx??=VB[0]+VB[2]/2;cy??=VB[1]+VB[3]/2;const w=Math.min(FULL[2]*1.5,Math.max(60,VB[2]*f)),h=w*VB[3]/VB[2];VB=[cx-(cx-VB[0])*w/VB[2],cy-(cy-VB[1])*h/VB[3],w,h];drawMap()}
+$('zIn').onclick=()=>zoom(.7);$('zOut').onclick=()=>zoom(1.4);$('zFit').onclick=()=>{VB=[...FULL];drawMap()};
+{let drag=null;const box=$('mapbox'),svg=$('map');
+ svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vb:[...VB]};svg.setPointerCapture(e.pointerId)});
+ svg.addEventListener('pointermove',e=>{if(!drag)return;const k=VB[2]/svg.clientWidth;VB=[drag.vb[0]-(e.clientX-drag.x)*k,drag.vb[1]-(e.clientY-drag.y)*k*(VB[3]/VB[2])/(svg.clientHeight/svg.clientWidth),VB[2],VB[3]];drawMap()});
+ svg.addEventListener('pointerup',()=>drag=null);
+ svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),k=VB[2]/r.width;zoom(e.deltaY>0?1.2:.83,VB[0]+(e.clientX-r.left)*k,VB[1]+(e.clientY-r.top)*VB[3]/r.height)},{passive:false});}
+function focusOn(ll){if(!ll||!VB)return;const w=Math.min(VB[2],FULL[2]*.6),h=w*VB[3]/VB[2];const[x,y]=xy(...ll);VB=[x-w/2,y-h/2,w,h]}
+function fitRoute(R){const pts=[R.start,R.end,...R.path.map(id=>OSM.pts[id])].map(p=>xy(...p));const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x0=Math.min(...xs)-40,x1=Math.max(...xs)+40,y0=Math.min(...ys)-40,y1=Math.max(...ys)+40;const r=$('map').clientHeight/$('map').clientWidth||1;let w=x1-x0,h=y1-y0;if(h/w>r)w=h/r;else h=w*r;VB=[(x0+x1-w)/2,(y0+y1-h)/2,w,h]}
+
+async function loadCampus(){
+  let j=null;
+  try{const r=await fetch('/api/campus');if(r.ok)j=await r.json();if(j?.buildings?.length)store.set('osm',j);else j=null}catch(e){}
+  if(!j){j=store.get('osm',null);if(j)$('mapSrc').textContent='저장된 지도 사용 중'}
+  if(!j?.buildings?.length){$('mapSrc').textContent='개략도 (지도 데이터 연결 안 됨)';fitAll();return}
+  OSM=j;
+  for(const p of PLACES){
+    const bs=OSM.buildings.filter(b=>matchOfficial(p,b));
+    if(bs.length){p.bid=bs.map(b=>b.id);p.ll=centroid(bs.flatMap(b=>b.c));p.osmName=bs[0].name}
+    else{const g=OSM.points.find(x=>x.name&&norm(x.name).includes(norm(p.name)));if(g)p.ll=[g.lat,g.lon]}
+    if(p.ll){const near=OSM.points.filter(x=>dist([x.lat,x.lon],p.ll)<60);const ent=OSM.points.filter(x=>x.k==='entrance'&&p.bid?.includes(x.b));
+      p.osm=[ent.length&&`지도상 출입구 ${ent.length}곳${ent.some(e=>e.wc==='yes')?`(휠체어 가능 ${ent.filter(e=>e.wc==='yes').length})`:''}`,near.filter(x=>x.k==='elevator').length&&`근처 엘리베이터 ${near.filter(x=>x.k==='elevator').length}곳`].filter(Boolean).join(', ')}
+  }
+  /* 공식 목록에 없는 이름 있는 건물도 추가 */
+  OSM.buildings.filter(b=>b.name&&!PLACES.some(p=>p.bid?.includes(b.id))).slice(0,40).forEach(b=>{const id='osm'+b.id;PLACES.push({no:99,id,name:norm(b.name)||b.name,amen:'',bid:[b.id],ll:centroid(b.c)})});
+  PL=Object.fromEntries(PLACES.map(p=>[p.id,p]));
+  buildGraph();
+  const matched=PLACES.filter(p=>p.no<99&&p.ll).length;
+  $('mapSrc').textContent=`오픈스트리트맵 · 건물 ${OSM.buildings.length} · 길 ${OSM.ways.length} · 공식 건물 ${matched}/${OFFICIAL.length} 연결`;
+  srcs.push('오픈스트리트맵 건물·보행로·계단·출입구');showSrcs();
+  refreshSelects();fitAll();
+}
+async function loadFac(){
+  try{const r=await fetch('/api/facilities?q='+encodeURIComponent('동국대학교'));if(!r.ok)return;const j=await r.json();FAC=j.items||[];if(!FAC.length)return;
+    $('facPanel').hidden=false;$('facList').innerHTML=FAC.map(f=>`<div><h3>${esc(f.name)}</h3><div class="tags">${f.facilities.slice(0,12).map(x=>`<span>${esc(x)}</span>`).join('')||'<span>편의시설 정보 없음</span>'}</div></div>`).join('');
+    srcs.push('한국사회보장정보원 장애인편의시설 현황');showSrcs();
+  }catch(e){}
+}
+const srcs=['동국대학교 공식 캠퍼스맵 건물 목록'];function showSrcs(){$('srcs').textContent=srcs.join(', ')}
+function refreshSelects(){
+  const opts=PLACES.filter(p=>p.no<99).map(p=>`<option value="${p.id}">${p.no<38?p.no+'. ':''}${esc(p.name)}</option>`).join('');
+  const v=$('repPlace').value;$('repPlace').innerHTML=opts;if(PL[v])$('repPlace').value=v;
+  const sv=$('startSel').value||store.get('start','newEng');
+  $('startSel').innerHTML=`<option value="gps">현재 GPS 위치</option>`+PLACES.filter(p=>p.no<99&&(p.ll||!OSM)).map(p=>`<option value="${p.id}">${esc(p.name)}${p.id==='newEng'?' (시연장)':''}</option>`).join('');
+  $('startSel').value=PL[sv]||sv==='gps'?sv:'newEng';
+}
+$('startSel').onchange=()=>{const v=$('startSel').value;store.set('start',v);if(v==='gps')startGPS();if(ROUTE&&!ROUTE.fail)ROUTE=routeTo(ROUTE.dest,ROUTE.mode);drawMap()};
+function startGPS(){if(!navigator.geolocation){say('이 기기에서는 위치를 쓸 수 없어요.');return}navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(OSM&&dist(ll,FULL?[37.558,126.999]:ll)<1500){GPS=ll;drawMap()}else if(!GPS)say('지금 위치가 캠퍼스 밖이라 신공학관을 출발점으로 쓸게요.')},()=>say('위치 권한이 없어 신공학관을 출발점으로 쓸게요.'),{enableHighAccuracy:true})}
 
 /* ---------- 1. 음성 비서 ---------- */
 const openReps=()=>reports.filter(r=>r.open);
 const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-function facFor(p){return FAC.find(f=>f.name&&(f.name.includes(p.name)||p.name.includes(f.name.replace(/동국대학교\s*/,''))))}
-function placeInfo(p){const f=facFor(p);return [p.acc,p.osm,f&&f.facilities.length?'공공데이터 편의시설: '+f.facilities.slice(0,8).join(', '):''].filter(Boolean).join('. ')}
 function nextClass(){const n=nowHM();return TIMETABLE.find(c=>c.e>n)||TIMETABLE[0]}
-const SYS_ASSIST=`너는 대학 캠퍼스에서 장애학생의 이동과 생활을 돕는 음성 비서 "곁"이다.
+function facFor(p){return FAC.find(f=>f.name&&norm(f.name).includes(norm(p.name)))}
+function placeInfo(p){const f=facFor(p);return [p.amen&&'편의시설: '+p.amen,p.osm,f&&f.facilities.length?'공공데이터: '+f.facilities.slice(0,8).join(', '):''].filter(Boolean).join('. ')}
+const SYS_ASSIST=()=>`너는 동국대학교 서울캠퍼스에서 장애학생의 이동과 생활을 돕는 음성 비서 "곁"이다.
 규칙:
-- 답은 소리로 읽힌다. 2~3문장, 짧고 구체적으로. 화면을 볼 수 없다고 가정한다.
-- 목적지가 있으면 장소 목록의 id를 고른다. 없는 장소는 지어내지 않는다.
-- 열린 제보가 목적지나 경로에 관련되면 반드시 경고하고 우회 방법을 말한다.
-- 사용자의 장애 유형에 맞춰 계단, 경사로, 엘리베이터 정보를 말한다.
+- 답은 ${prof==='deaf'?'화면에 글로 보인다':'소리로 읽힌다'}. 2~3문장, 짧고 구체적으로.
+- 목적지가 있으면 장소 목록의 id를 고른다. 목록에 없는 장소는 지어내지 않는다.
+- 경로를 자세히 설명하지 않는다. 경로는 앱이 실제 지도로 따로 계산한다. 목적지 정보와 주의 사항만 말한다.
+- 열린 제보가 목적지에 관련되면 반드시 경고하고 대안을 말한다.
+- 사용자 유형(${P().label})에 맞춰 말한다: ${P().needs}.
 - 반드시 아래 JSON 하나만 출력한다.
-{"reply":"읽어 줄 답","intent":"navigate|info|report|camera|other","destination":"장소 id 또는 null","entrance":"추천 입구나 동선 한 줄 또는 null","warnings":["주의 사항"]}`;
+{"reply":"답","intent":"navigate|info|report|camera|other","destination":"장소 id 또는 null","warnings":["주의 사항"]}`;
 function assistUser(q){
-  return `현재 시각: ${nowHM()}
-사용자: ${PROFILE.type}. ${PROFILE.needs}
-오늘 시간표: ${TIMETABLE.map(c=>`${c.t}-${c.e} ${c.c} (${c.room}, id=${c.p})`).join(' / ')}
-장소: ${PLACES.filter(p=>!p.hide).map(p=>`${p.id}=${p.name}: ${placeInfo(p)}`).join(' / ')}
+  return `현재 시각: ${nowHM()} (${DAYS[new Date().getDay()]}요일)
+출발 위치: ${$('startSel').value==='gps'?'현재 GPS 위치':PL[$('startSel').value]?.name||'신공학관'}
+오늘 시간표: ${TIMETABLE.map(c=>`${c.t}-${c.e} ${c.c} (${c.room}${c.p?', id='+c.p:''})`).join(' / ')||'없음'}
+장소(id=이름: 정보): ${PLACES.filter(p=>p.no<99).map(p=>`${p.id}=${p.no<38?p.no+'번 ':''}${p.name}${placeInfo(p)?': '+placeInfo(p):''}`).join(' / ')}
 열린 제보: ${openReps().map(r=>`${PL[r.place]?.name}: ${r.cat}, ${r.summary}. 대안: ${r.advice}`).join(' / ')||'없음'}
 질문: ${q}`;
 }
 function demoAssist(q){
-  const rep=id=>openReps().filter(r=>r.place===id);
-  const mk=(p,lead)=>{const w=rep(p.id).map(r=>`${r.cat}: ${r.advice}`);return{reply:`${lead} ${p.name}은 ${placeInfo(p)||'접근성 정보가 아직 없어요'}.${w.length?' 주의하세요. '+w.join('. ')+'.':''} 길 안내를 시작할게요.`,intent:'navigate',destination:p.id,entrance:(p.acc||p.osm||'').split(',')[0]||null,warnings:w}};
-  if(/수업|강의|강의실|다음/.test(q)&&TIMETABLE.length){const c=nextClass(),p=PL[c.p];if(!p)return{reply:`다음 수업은 ${c.t} ${c.c}, ${c.room}이에요. 이 건물의 위치 정보는 아직 없어요.`,intent:'info',destination:null,entrance:null,warnings:[]};return mk(p,`다음 수업은 ${c.t} ${c.c}, ${c.room}이에요.`)}
-  const hit=PLACES.filter(p=>!p.hide).find(p=>q.includes(p.name)||q.includes(p.name.replace('관','')));
-  if(hit&&!/화장실|엘리베이터/.test(q))return mk(hit,`${hit.name}으로 안내할게요.`);
-  if(/화장실/.test(q))return{reply:'가장 가까운 장애인 화장실은 만해관 1층과 중앙도서관 1층에 있어요. 중앙도서관 쪽이 자동문이라 들어가기 쉬워요.',intent:'navigate',destination:'lib',entrance:'1층 자동문',warnings:[]};
-  if(/엘리베이터/.test(q))return{reply:'원흥관 엘리베이터는 지금 점검 중이에요. 신공학관 엘리베이터 3대는 정상이고, 연결 통로로 원흥관까지 갈 수 있어요.',intent:'info',destination:'newEng',entrance:null,warnings:['원흥관 엘리베이터 점검 중']};
-  if(/고장|제보|막혔|공사/.test(q))return{reply:'제보 화면을 열게요. 사진과 설명을 올려 주시면 다른 학생들의 길 안내에도 반영돼요.',intent:'report',destination:null,entrance:null,warnings:[]};
-  if(/앞에|카메라|보여|읽어/.test(q))return{reply:'카메라 눈을 켤게요. 휴대폰을 앞으로 들고 찍기를 누르세요.',intent:'camera',destination:null,entrance:null,warnings:[]};
-  if(/밥|식당|점심/.test(q))return mk(PL.sangrok,'학생식당 상록원으로 안내할게요.');
-  return{reply:'죄송해요, 잘 이해하지 못했어요. "다음 수업 어디야", "도서관 가는 길", "엘리베이터 고장 제보"처럼 말해 주세요.',intent:'other',destination:null,entrance:null,warnings:[]};
+  const mk=(p,lead)=>{const w=openReps().filter(r=>r.place===p.id).map(r=>`${r.cat}: ${r.advice}`);return{reply:`${lead}${placeInfo(p)?' '+p.name+' '+placeInfo(p)+'.':''}${w.length?' 주의하세요. '+w.join('. ')+'.':''}`,intent:'navigate',destination:p.id,warnings:w}};
+  if(/수업|강의|강의실|다음/.test(q)&&TIMETABLE.length){const c=nextClass(),p=PL[c.p];if(!p)return{reply:`다음 수업은 ${c.t} ${c.c}, ${c.room}이에요. 이 건물의 위치 정보는 아직 없어요.`,intent:'info',destination:null,warnings:[]};return mk(p,`다음 수업은 ${c.t} ${c.c}, ${c.room}이에요.`)}
+  const hit=PLACES.filter(p=>p.no<99).sort((a,b)=>b.name.length-a.name.length).find(p=>q.includes(p.name)||q.includes(p.name.replace(/관$/,''))||(p.name.length>3&&q.includes(p.name.replace(/[A-Z0-9]$/,''))));
+  if(/화장실/.test(q)){const p=PL.lib;return mk(p,'화장실은 중앙도서관, 혜화관, 신공학관 등에 있어요. 가까운 중앙도서관으로 안내할게요.')}
+  if(/엘리베이터/.test(q)&&!hit)return{reply:'원흥관 엘리베이터는 지금 점검 중이에요. 신공학관 쪽 엘리베이터를 이용하세요.',intent:'info',destination:'newEng',warnings:['원흥관 엘리베이터 점검 중']};
+  if(/고장|제보|막혔|공사/.test(q))return{reply:'제보 화면을 열게요. 사진과 설명을 올려 주시면 다른 학생들의 경로 계산에도 반영돼요.',intent:'report',destination:null,warnings:[]};
+  if(/앞에|카메라|보여|읽어/.test(q))return{reply:'카메라 눈을 켤게요. 휴대폰을 앞으로 들고 찍기를 누르세요.',intent:'camera',destination:null,warnings:[]};
+  if(/밥|식당|점심|학식/.test(q))return mk(PL.sangrok,'학생식당 상록원으로 안내할게요.');
+  if(/프린트|프린터|인쇄|복사/.test(q))return mk(PL.lib,'중앙도서관은 전층에 프린터가 있고 B1층에 복사실이 있어요.');
+  if(/증명서|발급/.test(q))return mk(PL.hyehwa,'무인발급기는 혜화관 1층, 본관 3층, 신공학관 9층, 문화관 1층, 중앙도서관 입구에 있어요. 혜화관으로 안내할게요.');
+  if(hit)return mk(hit,`${hit.name}으로 안내할게요.`);
+  return{reply:'잘 이해하지 못했어요. "다음 수업 어디야", "중앙도서관 가는 길", "프린터 어디 있어"처럼 말해 주세요.',intent:'other',destination:null,warnings:[]};
 }
-let dest=null;
-function addMsg(who,html){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=html;$('chat').prepend(d)}
+function addMsg(who,html){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=html;$('chat').prepend(d);return d}
+function routeHTML(R){
+  if(!R)return`<div class="note" style="color:#333;margin-top:6px">지도 데이터가 연결되면 실제 길로 경로를 계산해요.</div>`;
+  if(R.fail)return`<div class="route"><div class="sum">${esc(routeSummary(R))}</div>${modeBtns(R.mode)}</div>`;
+  return`<div class="route"><div class="sum">${esc(routeSummary(R))}</div>${R.reps.length?`<div class="warn">${R.reps.map(r=>esc(r.cat+': '+r.advice)).join('<br>')}</div>`:''}<ol>${R.steps.map((s,i)=>`<li data-i="${i}">${esc(s.t)}</li>`).join('')}</ol>${modeBtns(R.mode)}<div class="row" style="margin-top:8px"><button class="btn" data-go="start">음성 안내 시작</button><button class="btn alt" data-go="next">다음 안내 <kbd style="font-size:12px">N</kbd></button></div></div>`;
+}
+const modeBtns=m=>`<div class="modes2" role="group" aria-label="경로 조건">${Object.entries(MODEL_LABEL).map(([k,v])=>`<button data-mode="${k}" aria-pressed="${k===m}">${v}</button>`).join('')}</div>`;
+let routeCard=null;
+function showRoute(R,card){
+  ROUTE=R;stepIdx=-1;routeCard=card;
+  const box=card.querySelector('.go-route');if(box)box.innerHTML=routeHTML(R);
+  if(R&&!R.fail){fitRoute(R)}drawMap();
+}
 async function assist(q){
   q=q.trim();if(!q)return;hush();addMsg('u',esc(q));
-  const out=await run('assist',SYS_ASSIST,assistUser(q),null,()=>demoAssist(q));
-  const p=PL[out.destination];dest=p?.id||null;drawMap();
+  const out=await run('assist',SYS_ASSIST(),assistUser(q),null,()=>demoAssist(q));
+  const p=PL[out.destination];dest=p||null;
   let h=`<div>${esc(out.reply)}</div>`;
-  if(out.intent==='navigate'&&p)h+=`<div class="go"><b>${esc(p.name)}까지 길 안내 넘기기</b>${out.entrance?`<div>추천 동선: ${esc(out.entrance)}</div>`:''}${(out.warnings||[]).length?`<ul>${out.warnings.map(w=>`<li class="warn">${esc(w)}</li>`).join('')}</ul>`:''}<div class="note" style="color:#333;margin-top:6px">상세 경로와 GPS 음성 안내는 팀의 길 안내 화면에서 이어져요.</div></div>`;
-  h+=`<div class="meta">${esc(AI.label())}</div>`;addMsg('a',h);say(out.reply);
+  if(out.intent==='navigate'&&p)h+=`<div class="go"><b>${esc(p.name)}까지 길 안내</b>${(out.warnings||[]).length?`<ul>${out.warnings.map(w=>`<li class="warn">${esc(w)}</li>`).join('')}</ul>`:''}<div class="go-route"></div></div>`;
+  h+=`<div class="meta">${esc(AI.label())}</div>`;
+  const card=addMsg('a',h);
+  let R=null;
+  if(out.intent==='navigate'&&p){routeMode=null;R=routeTo(p);showRoute(R,card);if(R&&!R.fail)pipe([...lastPipe,{t:'실제 지도로 경로 계산',d:routeSummary(R),st:'done'},{t:'음성으로 읽기',d:'답과 경로 요약을 읽어요',st:'done'}])}
+  else{ROUTE=null;if(p){focusOn(p.ll)}drawMap()}
+  say(out.reply+(R&&!R.fail?' '+routeSummary(R)+'. 음성 안내 시작을 누르면 한 단계씩 알려 드릴게요.':''));
   if(out.intent==='camera')setTimeout(()=>tab('eye'),900);
   if(out.intent==='report')setTimeout(()=>tab('report'),900);
 }
-['다음 수업 강의실 어디야?','신공학관 가는 길 알려줘','가까운 장애인 화장실','엘리베이터 고장 제보할래','점심 먹으러 갈래'].forEach(c=>{const b=document.createElement('button');b.className='chip';b.textContent=c;b.onclick=()=>assist(c);$('chips').append(b)});
+function goStep(i){if(!ROUTE||ROUTE.fail)return;stepIdx=Math.max(0,Math.min(ROUTE.steps.length-1,i));routeCard?.querySelectorAll('.route li').forEach(li=>li.classList.toggle('cur',+li.dataset.i===stepIdx));const s=ROUTE.steps[stepIdx];say(`${stepIdx+1}단계. ${s.t}`);drawMap()}
+$('chat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.msg');
+  if(b.dataset.mode&&ROUTE){routeMode=b.dataset.mode;const R=routeTo(ROUTE.dest,routeMode);showRoute(R,card);say(routeSummary(R))}
+  if(b.dataset.go==='start'){routeCard=card;goStep(0)}
+  if(b.dataset.go==='next'){routeCard=card;goStep(stepIdx+1)}});
+['다음 수업 강의실 어디야?','중앙도서관 가는 길 알려줘','프린터 있는 곳','증명서 발급하고 싶어','엘리베이터 고장 제보할래'].forEach(c=>{const b=document.createElement('button');b.className='chip';b.textContent=c;b.onclick=()=>assist(c);$('chips').append(b)});
 $('askForm').onsubmit=e=>{e.preventDefault();assist($('askIn').value);$('askIn').value=''};
 
-/* 음성 입력: 내장 받아쓰기 > 브라우저 음성 인식 */
+/* 음성 입력 */
 let dict=null,rec=null,listening=false,heardTxt='';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function setMic(on){listening=on;$('micBtn').classList.toggle('live',on);$('micBtn').setAttribute('aria-label',on?'말하기 멈추기':'말하기 시작');$('micLab').textContent=on?'듣고 있어요. 다시 누르면 보내요':'눌러서 말하기'}
 function micToggle(){
   if(listening){if(dict)dict.stop().catch(()=>{});else rec?.stop();return}
   hush();heardTxt='';$('heard').textContent='';
-  if(dict){dict.start().then(()=>setMic(true)).catch(e=>{$('heard').textContent='마이크를 쓸 수 없어요. 아래에 입력해 주세요.'});return}
+  if(dict){dict.start().then(()=>setMic(true)).catch(()=>{$('heard').textContent='마이크를 쓸 수 없어요. 아래에 입력해 주세요.'});return}
   if(SR){rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.onresult=e=>{let f='',p='';for(const r of e.results)(r.isFinal?f+=r[0].transcript:p+=r[0].transcript);heardTxt=f||p;$('heard').textContent=heardTxt};rec.onend=()=>{setMic(false);if(heardTxt)assist(heardTxt)};rec.onerror=e=>{$('heard').textContent='마이크를 쓸 수 없어요 ('+e.error+'). 아래에 입력해 주세요.'};try{rec.start();setMic(true)}catch(e){}return}
   $('heard').textContent='이 브라우저는 음성 인식을 지원하지 않아요. 아래에 입력해 주세요.';
 }
@@ -396,8 +608,8 @@ $('micBtn').onclick=micToggle;
 
 /* ---------- 2. 카메라 눈 ---------- */
 const MODES=[
- {id:'path',t:'길 살피기',s:'문, 계단, 장애물',sys:'사진은 시각장애 학생이 들고 있는 휴대폰 카메라의 앞 모습이다. 걷기에 필요한 것만 말한다: 문과 입구, 계단과 단차, 엘리베이터, 장애물, 사람. 위치는 "정면", "왼쪽", "오른쪽 2시 방향"처럼, 거리는 "약 3미터"처럼 말한다. 위험이 있으면 가장 먼저 말한다.'},
- {id:'read',t:'글자 읽기',s:'표지판, 호실, 안내문',sys:'사진 속 글자(표지판, 호실 번호, 안내문, 점자 옆 글씨)를 읽어 준다. 중요한 것부터, 위치와 함께 말한다. 읽을 수 없으면 카메라를 어떻게 움직이라고 말한다.'},
+ {id:'path',t:'길 살피기',s:'문, 계단, 장애물',sys:'사진은 시각장애 학생이 들고 있는 카메라의 앞 모습이다. 걷기에 필요한 것만 말한다: 문과 입구, 계단과 단차, 엘리베이터, 장애물, 사람. 위치는 "정면", "왼쪽", "오른쪽 2시 방향"처럼, 거리는 "약 3미터"처럼 말한다. 위험이 있으면 가장 먼저 말한다.'},
+ {id:'read',t:'글자 읽기',s:'표지판, 호실, 안내문',sys:'사진 속 글자(표지판, 호실 번호, 안내문)를 읽어 준다. 중요한 것부터, 위치와 함께 말한다. 읽을 수 없으면 카메라를 어떻게 움직이라고 말한다.'},
  {id:'scene',t:'주변 설명',s:'여기가 어떤 곳인지',sys:'사진 속 장소가 어떤 곳인지 시각장애 학생에게 2~3문장으로 설명한다. 걷는 데 필요한 정보를 우선한다.'},
 ];
 let camMode='path',stream=null,autoT=null,lastImg=null;
@@ -411,24 +623,20 @@ const DEMO_EYE={
 };
 function showShot(url){$('shot').src=url;$('shot').hidden=false;$('vid').hidden=true;$('camPh').hidden=true}
 async function toImg(blob){const url=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});return{blob,url,mime:blob.type||'image/jpeg',b64:url.split(',')[1]}}
-async function grab(){
-  const v=$('vid'),w=Math.min(1024,v.videoWidth||1024),h=Math.round(w*(v.videoHeight||768)/(v.videoWidth||1024));
-  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);
-  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));return toImg(blob);
-}
+async function grab(){const v=$('vid'),w=Math.min(1024,v.videoWidth||1024),h=Math.round(w*(v.videoHeight||768)/(v.videoWidth||1024));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);return toImg(await new Promise(r=>c.toBlob(r,'image/jpeg',.8)))}
 async function shrink(file){const bmp=await createImageBitmap(file);const w=Math.min(1024,bmp.width),h=Math.round(w*bmp.height/bmp.width);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);return toImg(await new Promise(r=>c.toBlob(r,'image/jpeg',.8)))}
 let eyeBusy=false;
 async function look(img){
   if(eyeBusy)return;eyeBusy=true;lastImg=img;const m=MODES.find(x=>x.id===camMode);
   $('eyeOut').hidden=false;$('eyeOut').innerHTML='<div class="big">살펴보는 중이에요…</div>';
-  const out=await run('eye','너는 시각장애 학생의 눈이 되어 주는 캠퍼스 비서 "곁"이다. '+m.sys+EYE_FMT,'모드: '+m.t+'. 이 사진을 보고 안내해 줘.',img,()=>DEMO_EYE[camMode]);
+  const out=await run('eye','너는 장애학생의 눈이 되어 주는 캠퍼스 비서 "곁"이다. '+m.sys+(dest?` 사용자는 ${dest.name}을 찾아가는 중이다.`:'')+EYE_FMT,'모드: '+m.t+'. 이 사진을 보고 안내해 줘.',img,()=>DEMO_EYE[camMode]);
   $('eyeOut').innerHTML=`<div class="big">${esc(out.speech)}</div>${(out.hazards||[]).length?`<div class="hz">${out.hazards.map(h=>`<span>${esc(h)}</span>`).join('')}</div>`:''}${(out.text_found||[]).length?`<p style="margin:8px 0 0">읽은 글자: ${out.text_found.map(esc).join(', ')}</p>`:''}${out.next?`<p style="margin:8px 0 0"><b>다음 행동:</b> ${esc(out.next)}</p>`:''}<div class="note">${esc(AI.label())}</div>`;
   say(out.speech+(out.next?' '+out.next:''));eyeBusy=false;
 }
 $('camOn').onclick=async()=>{
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('vid').hidden=true;$('camPh').hidden=false;$('camTag').textContent='카메라 꺼짐';$('camOn').textContent='카메라 켜기';$('snap').disabled=true;$('autoBtn').disabled=true;stopAuto();return}
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:1280}});$('vid').srcObject=stream;$('vid').hidden=false;$('shot').hidden=true;$('camPh').hidden=true;$('camTag').textContent='실시간';$('camOn').textContent='카메라 끄기';$('snap').disabled=false;$('autoBtn').disabled=false;say('카메라를 켰어요. 앞을 비추고 C 키나 읽어 줘 버튼을 누르세요.')}
-  catch(e){$('camPh').textContent='이 화면에서는 카메라를 켤 수 없어요. "사진 올리기"로 찍은 사진을 넣어 주세요. (Claude 미리보기에서는 카메라가 막혀 있고, 노트북에서 파일로 열면 켜져요)';say('카메라를 켤 수 없어요. 사진 올리기를 이용해 주세요.')}
+  catch(e){$('camPh').textContent='이 화면에서는 카메라를 켤 수 없어요. "사진 올리기"로 찍은 사진을 넣어 주세요.';say('카메라를 켤 수 없어요. 사진 올리기를 이용해 주세요.')}
 };
 $('snap').onclick=async()=>{if(stream)look(await grab());else if(lastImg)look(lastImg)};
 $('camFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const img=await shrink(f);showShot(img.url);$('camTag').textContent='사진';$('snap').disabled=false;look(img)};
@@ -436,7 +644,6 @@ function stopAuto(){clearInterval(autoT);autoT=null;$('autoBtn').setAttribute('a
 $('autoBtn').onclick=()=>{if(autoT)return stopAuto();autoT=setInterval(async()=>{if(stream&&!eyeBusy&&!(window.speechSynthesis?.speaking))look(await grab())},6000);$('autoBtn').setAttribute('aria-pressed','true');$('autoBtn').textContent='자동 안내 켬 (6초마다)';say('6초마다 자동으로 안내할게요.')};
 
 /* ---------- 3. 배리어 제보 ---------- */
-$('repPlace').innerHTML=PLACES.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
 let repImg=null;
 $('repFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;repImg=await shrink(f);$('repThumb').src=repImg.url;$('repThumb').style.display='block'};
 const CATS=['엘리베이터 고장','공사 구간','계단·단차','경사로 막힘','점자블록 훼손','출입문 문제','기타'];
@@ -461,7 +668,7 @@ $('repForm').onsubmit=async e=>{
   if(!text&&!repImg){$('repText').focus();say('사진이나 설명을 하나 이상 넣어 주세요.');return}
   $('repGo').disabled=true;$('repGo').textContent='AI가 분류하는 중…';
   const out=await run('report',SYS_REP,`장소: ${PL[place].name}\n설명: ${text||'(설명 없음, 사진을 보고 판단)'}`,repImg,()=>demoRep(text||'사진 제보',place));
-  const r={id:'r'+Date.now(),place,cat:CATS.includes(out.cat)?out.cat:'기타',sev:Math.min(3,Math.max(1,+out.sev||1)),who:Array.isArray(out.who)?out.who.slice(0,4):[],summary:String(out.summary||text),advice:String(out.advice||''),t:Date.now(),open:true,img:repImg?.url&&repImg.url.length<400000?repImg.url:null};
+  const r={id:'r'+Date.now(),place,cat:CATS.includes(out.cat)?out.cat:'기타',sev:Math.min(3,Math.max(1,+out.sev||1)),who:Array.isArray(out.who)?out.who.slice(0,4).map(String):[],summary:String(out.summary||text),advice:String(out.advice||''),t:Date.now(),open:true};
   reports.unshift(r);saveReps();$('repForm').reset();repImg=null;$('repThumb').style.display='none';$('repGo').disabled=false;$('repGo').textContent='AI로 분류하고 올리기';
   say(`${r.cat}, 심각도 ${r.sev}로 분류했어요. ${r.summary}. 길 안내에 반영했어요.`);
 };
@@ -474,89 +681,47 @@ function renderReps(){
 }
 $('repList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=reports.find(x=>x.id===b.dataset.id);if(b.dataset.a==='toggle')r.open=!r.open;else reports=reports.filter(x=>x!==r);saveReps()};
 
-/* ---------- 개략도 ---------- */
-let OSM=null,YOU=null;
-function drawMap(){
-  if(OSM)return drawOsm();
-  const you=PL.gate,d=PL[dest];
-  let s=`<path d="M20 250 Q200 200 380 250" style="stroke:light-dark(#d8d3c4,#2c2c2c)" stroke-width="18" fill="none"/><path d="M200 236 L200 180 L120 150 M200 180 L250 120 L300 70 M250 120 L320 130 M120 150 L150 95 M120 150 L60 120 M200 180 L80 200 M320 130 L350 200" style="stroke:light-dark(#cfc8b4,#333)" stroke-width="6" fill="none" stroke-linecap="round"/>`;
-  if(d)s+=`<line x1="${you.x-46}" y1="${you.y}" x2="${d.x}" y2="${d.y}" stroke="#111" stroke-width="4" stroke-dasharray="8 6"/><line x1="${you.x-46}" y1="${you.y}" x2="${d.x}" y2="${d.y}" stroke="#ffd400" stroke-width="2" stroke-dasharray="8 6"/>`;
-  s+=PLACES.map(p=>{const on=p.id===dest;return `<g><rect x="${p.x-30}" y="${p.y-13}" width="60" height="26" rx="6" style="fill:${on?'#ffd400':'light-dark(#fff,#262626)'};stroke:${on?'#111':'light-dark(#999,#555)'}" stroke-width="${on?3:1.5}"/><text x="${p.x}" y="${p.y+4.5}" text-anchor="middle" font-size="11" font-weight="${on?800:600}" fill="${on?'#111':'currentColor'}">${esc(p.name)}</text></g>`}).join('');
-  const seen={};s+=openReps().map(r=>{const p=PL[r.place];if(!p)return'';const k=seen[r.place]=(seen[r.place]||0)+1;return `<g><circle cx="${p.x+28+k*4}" cy="${p.y-14}" r="9" fill="${['','#0047c8','#e08a00','#c4161c'][r.sev]}" stroke="#fff" stroke-width="2"/><text x="${p.x+28+k*4}" y="${p.y-10}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">!</text><title>${esc(r.cat)}</title></g>`}).join('');
-  s+=`<circle cx="${you.x-46}" cy="${you.y}" r="8" fill="#0047c8" stroke="#fff" stroke-width="3"/><text x="${you.x-58}" y="${you.y+4}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor">현재 위치(예시)</text>`;
-  $('map').innerHTML=s;$('map').style.color='var(--ink)';
-}
-
-/* ---------- 공통 ---------- */
-function tab(v){document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);document.querySelector('#v-'+v+' h1').focus?.()}
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('[role=tab]');if(b)tab(b.dataset.v)};
-document.querySelectorAll('.view h1').forEach(h=>h.tabIndex=-1);
-addEventListener('keydown',e=>{
-  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open)return;
-  if(e.key==='1')tab('assist');else if(e.key==='2')tab('eye');else if(e.key==='3')tab('report');
-  else if(e.code==='Space'&&$('v-assist').classList.contains('on')&&e.target.tagName!=='BUTTON'){e.preventDefault();micToggle()}
-  else if(e.key==='c'||e.key==='C'){if($('v-eye').classList.contains('on'))$('snap').click()}
-  else if(e.key==='r'||e.key==='R')say(lastSpeech);
-  else if(e.key==='Escape')hush();
-});
-$('bigBtn').onclick=()=>{const on=document.body.classList.toggle('big');$('bigBtn').setAttribute('aria-pressed',on)};
-$('voiceBtn').onclick=()=>{voiceOn=!voiceOn;$('voiceBtn').setAttribute('aria-pressed',voiceOn);if(!voiceOn)hush()};
-function stat(){$('aiStat').textContent=AI.label();$('pModel').textContent=AI.label()}
-$('setBtn').onclick=()=>{$('prov').value=S.prov;$('base').value=S.base;$('model').value=S.model;$('apikey').value=S.key;$('dlg').showModal()};
-$('dlg').onclose=()=>{if($('dlg').returnValue!=='save')return;Object.assign(S,{prov:$('prov').value,base:$('base').value||'https://api.openai.com/v1',model:$('model').value.trim(),key:$('apikey').value.trim()});store.set('settings',S);stat()};
-
-function proj(lat,lon){const b=OSM.box;return[55+(lon-b.w)/(b.e-b.w||1)*290,30+(b.n-lat)/(b.n-b.s||1)*200]}
-function drawOsm(){
-  const d=PL[dest];let s='';
-  s+=OSM.features.map(f=>{const[x,y]=proj(f.lat,f.lon);return f.kind==='elevator'?`<rect x="${x-3}" y="${y-3}" width="6" height="6" fill="#0047c8"><title>엘리베이터</title></rect>`:f.kind==='steps'?`<path d="M${x-4} ${y+3}h3v-3h3v-3h3" stroke="#c4161c" stroke-width="1.6" fill="none"><title>계단</title></path>`:f.kind==='entrance'?`<circle cx="${x}" cy="${y}" r="2.6" fill="${f.wheelchair==='yes'?'#0a7a3d':'#999'}"><title>출입구</title></circle>`:''}).join('');
-  const vis=PLACES.filter(p=>!p.hide&&p.lat);
-  if(d&&d.lat&&YOU&&d!==PL.newEng){let[a,b]=proj(YOU.lat,YOU.lon);b+=18;const[c,e]=proj(d.lat,d.lon);s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="#111" stroke-width="4" stroke-dasharray="8 6"/><line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="#ffd400" stroke-width="2" stroke-dasharray="8 6"/>`}
-  s+=vis.map(p=>{const[x,y]=proj(p.lat,p.lon),on=p.id===dest,w=Math.max(34,p.name.length*9+10);return `<g><rect x="${x-w/2}" y="${y-10}" width="${w}" height="20" rx="5" style="fill:${on?'#ffd400':'light-dark(#fff,#262626)'};stroke:${on?'#111':'light-dark(#999,#555)'}" stroke-width="${on?3:1.2}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="9.5" font-weight="${on?800:600}" fill="${on?'#111':'currentColor'}">${esc(p.name)}</text></g>`}).join('');
-  s+=openReps().map(r=>{const p=PL[r.place];if(!p?.lat)return'';const[x,y]=proj(p.lat,p.lon);return `<g><circle cx="${x+18}" cy="${y-12}" r="8" fill="${['','#0047c8','#e08a00','#c4161c'][r.sev]}" stroke="#fff" stroke-width="2"/><text x="${x+18}" y="${y-8}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">!</text></g>`}).join('');
-  if(YOU){let[x,y]=proj(YOU.lat,YOU.lon);y+=18;s+=`<circle cx="${x}" cy="${y}" r="7" fill="#0047c8" stroke="#fff" stroke-width="3"/><text x="${x+10}" y="${y+16}" font-size="10" font-weight="700" fill="currentColor">${esc(YOU.label)}</text>`}
-  $('map').innerHTML=s;$('map').style.color='var(--ink)';
-}
-const near=(a,b,m)=>Math.hypot((a.lat-b.lat)*111000,(a.lon-b.lon)*88000)<m;
-async function loadCampus(){
-  try{const r=await fetch('/api/campus');if(!r.ok)return;const j=await r.json();if(!j.buildings?.length)return;
-    const used=new Set();
-    for(const p of PLACES){const b=j.buildings.find(b=>b.name.includes(p.name)||p.name.includes(b.name));if(b){p.lat=b.lat;p.lon=b.lon;used.add(b)}else p.hide=p.id!=='gate'}
-    j.buildings.filter(b=>!used.has(b)).slice(0,30).forEach((b,i)=>PLACES.push({id:'osm'+i,name:b.name,lat:b.lat,lon:b.lon,acc:b.wheelchair?`휠체어 접근 ${b.wheelchair}`:''}));
-    for(const p of PLACES)if(p.lat){const f=j.features.filter(f=>near(f,p,45));const c=k=>f.filter(x=>x.kind===k).length;const ws=f.filter(x=>x.kind==='entrance'&&x.wheelchair==='yes').length;p.osm=[c('entrance')&&`지도상 출입구 ${c('entrance')}곳${ws?`(휠체어 가능 ${ws})`:''}`,c('elevator')&&`엘리베이터 ${c('elevator')}곳`,c('steps')&&`주변 계단 ${c('steps')}곳`].filter(Boolean).join(', ')}
-    PL=Object.fromEntries(PLACES.map(p=>[p.id,p]));
-    const all=[...j.buildings,...j.features];OSM={features:j.features,box:{s:Math.min(...all.map(a=>a.lat)),n:Math.max(...all.map(a=>a.lat)),w:Math.min(...all.map(a=>a.lon)),e:Math.max(...all.map(a=>a.lon))}};
-    const ne=PL.newEng;if(ne?.lat)YOU={lat:ne.lat,lon:ne.lon,label:'현재 위치(시연장)'};
-    $('mapSrc').textContent=`오픈스트리트맵 · 건물 ${j.buildings.length} · 시설 ${j.features.length}`;srcs.push('오픈스트리트맵 건물·출입구·엘리베이터');
-    refreshPlaceSelect();drawMap();showSrcs();
-  }catch(e){}
-}
-async function loadFac(){
-  try{const r=await fetch('/api/facilities?q='+encodeURIComponent('동국대학교'));if(!r.ok)return;const j=await r.json();FAC=j.items||[];if(!FAC.length)return;
-    $('facPanel').hidden=false;$('facList').innerHTML=FAC.map(f=>`<div><h3>${esc(f.name)}</h3><div class="tags">${f.facilities.slice(0,12).map(x=>`<span>${esc(x)}</span>`).join('')||'<span>편의시설 정보 없음</span>'}</div></div>`).join('');
-    srcs.push('한국사회보장정보원 장애인편의시설 현황');showSrcs();
-  }catch(e){}
-}
-const srcs=[];function showSrcs(){$('srcs').textContent=srcs.length?srcs.join(', '):'예시 데이터'}
-function refreshPlaceSelect(){const v=$('repPlace').value;$('repPlace').innerHTML=PLACES.filter(p=>!p.hide).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');if(PL[v])$('repPlace').value=v}
-/* 시간표: 캡처를 AI가 읽어 등록 */
+/* ---------- 시간표 ---------- */
 function renderTT(){$('ttCount').textContent=`오늘 ${TIMETABLE.length}개${TT_ALL===TT_SAMPLE?' · 예시':''}`;$('ttList').innerHTML=TT_ALL.map((c,i)=>`<div><b>${esc(c.d||'매일')} ${esc(c.t)}</b><span>${esc(c.c)} · ${esc(c.room)}</span><button data-i="${i}" aria-label="${esc(c.c)} 삭제">삭제</button></div>`).join('')||'<p class="note">등록된 수업이 없어요.</p>'}
 const SYS_TT=`너는 대학 시간표 캡처를 읽는 AI다. 사진 속 수업을 모두 읽는다.
-- d: 요일 한 글자(월,화,수,목,금,토). t,e: 시작과 끝 "HH:MM" 24시간제. c: 과목명. room: 강의실 표기 그대로. building: 강의실에서 건물 이름(예: 신공학관, 원흥관), 모르면 "".
+- d: 요일 한 글자(월,화,수,목,금,토). t,e: 시작과 끝 "HH:MM" 24시간제. c: 과목명. room: 강의실 표기 그대로. building: 강의실에서 건물 이름(예: 신공학관, 원흥관, 정보문화관Q), 모르면 "".
 반드시 JSON 하나만 출력한다. {"classes":[{"d":"월","t":"09:00","e":"10:15","c":"","room":"","building":""}]}`;
 $('ttFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('ttCount').textContent='AI가 시간표를 읽는 중…';
   const img=await shrink(f);
   const out=await run('tt',SYS_TT,'이 시간표 캡처에서 수업을 모두 읽어 줘.',img,()=>({classes:TT_SAMPLE.map(c=>({...c,d:DAYS[new Date().getDay()],building:PL[c.p]?.name||''}))}));
-  const cl=(out.classes||[]).filter(c=>c.c&&/^\d{1,2}:\d{2}$/.test(c.t)).map(c=>{const b=PLACES.find(p=>!p.hide&&(c.building&&(c.building.includes(p.name)||p.name.includes(c.building))||String(c.room).includes(p.name)));return{d:c.d||'',t:c.t.padStart(5,'0'),e:(c.e||'').padStart(5,'0'),c:String(c.c),room:String(c.room||''),p:b?.id||''}});
+  const cl=(out.classes||[]).filter(c=>c.c&&/^\d{1,2}:\d{2}$/.test(c.t)).map(c=>{const key=norm(c.building||c.room);const b=PLACES.filter(p=>p.no<99).sort((a,b)=>b.name.length-a.name.length).find(p=>key.includes(norm(p.name))||key.includes(p.name.replace(/[A-Z0-9]$/,'')));return{d:c.d||'',t:c.t.padStart(5,'0'),e:(c.e||'').padStart(5,'0'),c:String(c.c),room:String(c.room||''),p:b?.id||''}});
   if(cl.length){TT_ALL=cl;store.set('timetable',TT_ALL);todayTT();renderTT();say(`시간표에서 수업 ${cl.length}개를 읽었어요. 오늘 수업은 ${TIMETABLE.length}개예요.`)}else{renderTT();say('시간표를 읽지 못했어요. 더 선명한 캡처로 다시 올려 주세요.')}
   e.target.value='';};
 $('ttList').onclick=e=>{const b=e.target.closest('button');if(!b)return;TT_ALL=TT_ALL.filter((_,i)=>i!=+b.dataset.i);store.set('timetable',TT_ALL);todayTT();renderTT()};
 $('ttReset').onclick=()=>{TT_ALL=TT_SAMPLE;store.set('timetable',null);todayTT();renderTT()};
-renderTT();
-renderReps();drawMap();stat();
+
+/* ---------- 공통 ---------- */
+function tab(v){document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[role=tab]');if(b)tab(b.dataset.v)};
+addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open||$('dio').open)return;
+  if(e.key==='1')tab('assist');else if(e.key==='2')tab('eye');else if(e.key==='3')tab('report');
+  else if(e.code==='Space'&&$('v-assist').classList.contains('on')&&e.target.tagName!=='BUTTON'){e.preventDefault();micToggle()}
+  else if(e.key==='c'||e.key==='C'){if($('v-eye').classList.contains('on'))$('snap').click()}
+  else if(e.key==='n'||e.key==='N')goStep(stepIdx+1);
+  else if(e.key==='r'||e.key==='R')say(lastSpeech);
+  else if(e.key==='Escape')hush();
+});
+$('bigBtn').onclick=()=>{const on=document.body.classList.toggle('big');$('bigBtn').setAttribute('aria-pressed',on)};
+function setVoice(v){voiceOn=v;$('voiceBtn').setAttribute('aria-pressed',v);if(!v)hush()}
+$('voiceBtn').onclick=()=>setVoice(!voiceOn);
+$('prof').value=prof;
+$('prof').onchange=()=>{prof=$('prof').value;store.set('profile',prof);setVoice(prof!=='deaf');if(ROUTE&&!ROUTE.fail){routeMode=null;const R=routeTo(ROUTE.dest);if(routeCard)showRoute(R,routeCard)}say(P().label+' 모드로 바꿨어요. 경로는 '+MODEL_LABEL[P().mode]+' 기준이에요.')};
+function stat(){$('aiStat').textContent=AI.label();$('pModel').textContent=AI.label()}
+$('setBtn').onclick=()=>{$('prov').value=S.prov;$('base').value=S.base;$('model').value=S.model;$('apikey').value=S.key;$('dlg').showModal()};
+$('dlg').onclose=()=>{if($('dlg').returnValue!=='save')return;Object.assign(S,{prov:$('prov').value,base:$('base').value||'https://api.openai.com/v1',model:$('model').value.trim(),key:$('apikey').value.trim()});store.set('settings',S);stat()};
+$('dioBtn').onclick=()=>{if(!$('dioFrame').src)$('dioFrame').src='https://gomgi851.github.io/dongguk-diorama/?routes=1';$('dio').showModal()};
+
+refreshSelects();renderTT();renderReps();fitAll();stat();
+const h0=location.hash.slice(1);if(['assist','eye','report'].includes(h0))tab(h0);
+addMsg('a',`<div>안녕하세요, 곁이에요. 다음 수업 강의실, 가고 싶은 건물, 프린터나 화장실 위치, 막힌 길 제보를 말로 물어보세요.</div><div class="meta">오늘 시간표 ${TIMETABLE.length}개 · 열린 제보 ${openReps().length}건 반영 중</div>`);
 (async()=>{try{const r=await fetch('/api/ai');if(r.ok){server=await r.json();stat()}}catch(e){}})();
 loadCampus();loadFac();
-const h0=location.hash.slice(1);if(['assist','eye','report'].includes(h0))tab(h0);
-addMsg('a',`<div>안녕하세요, 곁이에요. 다음 수업 강의실, 가고 싶은 건물, 막힌 길 제보를 말로 물어보세요.</div><div class="meta">오늘 시간표 ${TIMETABLE.length}개 · 열린 제보 ${openReps().length}건 반영 중</div>`);
 
 /* Claude 안에서 열렸을 때: 내장 AI, 받아쓰기, 음성 */
 (async()=>{

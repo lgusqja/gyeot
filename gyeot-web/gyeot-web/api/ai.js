@@ -7,7 +7,7 @@ import { send, readBody } from './_util.js';
    AI_API_KEY  = 키 */
 const P = process.env.AI_PROVIDER || 'openai';
 const KEY = process.env.AI_API_KEY || '';
-const MODEL = process.env.AI_MODEL || { openai: 'gpt-4o-mini', anthropic: 'claude-haiku-5-5', gemini: 'gemini-2.5-flash' }[P];
+const MODEL = process.env.AI_MODEL || { openai: 'gpt-4o-mini', anthropic: 'claude-haiku-5-5', gemini: 'gemini-3.5-flash-lite' }[P];
 const BASE = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 
 async function call({ system, user, image }) {
