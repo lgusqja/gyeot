@@ -378,10 +378,10 @@ let lastPipe=[];
 let OSM=null;
 const norm=s=>String(s||'').replace(/동국대학교|동국대|\s|\(.*?\)/g,'');
 function matchOfficial(p,b){
-  const n=norm(b.name);if(!n)return false;
+  const n=norm(b.name),raw=String(b.name||'').replace(/동국대학교|동국대|\s/g,'');if(!n)return false;
   const core=p.name.replace(/[A-Z0-9]+$/,''),suf=p.name.slice(core.length);
   if(!n.includes(core)&&!(core.includes(n)&&n.length>=2))return false;
-  if(suf&&!n.includes(suf))return /[A-Z]$/.test(n)?false:suf==='P'||suf==='1';
+  if(suf&&!raw.includes(suf))return /[A-Z]\)?$/.test(raw)?false:suf==='P'||suf==='A'||suf==='1';
   return true;
 }
 const M={lat0:37.558,kx:111320*Math.cos(37.558*Math.PI/180),ky:110540};
@@ -443,7 +443,7 @@ function routeSummary(R){if(!R)return'';if(R.fail)return`${MODEL_LABEL[R.mode]} 
 
 /* ---------- 지도 그리기 ---------- */
 let VB=null,FULL=null,dest=null,GPS=null;
-function fitAll(){if(OSM){const xs=[],ys=[];OSM.buildings.forEach(b=>b.c.forEach(p=>{const[x,y]=xy(p[0],p[1]);xs.push(x);ys.push(y)}));const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);FULL=[x0-20,y0-20,x1-x0+40,y1-y0+40]}else FULL=[0,0,400,260];VB=[...FULL];drawMap()}
+function fitAll(){if(OSM){const xs=[],ys=[];PLACES.filter(p=>p.ll).forEach(p=>{const[x,y]=xy(...p.ll);xs.push(x);ys.push(y)});if(!xs.length)OSM.buildings.forEach(b=>b.c.forEach(p=>{const[x,y]=xy(p[0],p[1]);xs.push(x);ys.push(y)}));let x0=Math.min(...xs)-60,x1=Math.max(...xs)+60,y0=Math.min(...ys)-60,y1=Math.max(...ys)+60;const r=($('map').clientHeight/$('map').clientWidth)||1;let w=x1-x0,h=y1-y0;if(h/w>r)w=h/r;else h=w*r;FULL=[(x0+x1-w)/2,(y0+y1-h)/2,w,h]}else FULL=[0,0,400,260];VB=[...FULL];drawMap()}
 function drawMap(){
   const svg=$('map');if(!VB)return;
   svg.setAttribute('viewBox',VB.join(' '));
@@ -453,8 +453,8 @@ function drawMap(){
   for(const w of OSM.ways.filter(w=>w.k==='campus'))s+=`<polygon points="${pp(w.n.map(id=>OSM.pts[id]).filter(Boolean))}" style="fill:light-dark(#e4ead9,#1d231b)"/>`;
   const st={road:`stroke:#2f6b45;stroke-width:${sw*7}`,foot:`stroke:#8fd19e;stroke-width:${sw*3.5}`,indoor:`stroke:#8fd19e;stroke-width:${sw*2.5};stroke-dasharray:${sw*4} ${sw*3}`,steps:`stroke:#c4161c;stroke-width:${sw*4};stroke-dasharray:${sw*2} ${sw*1.5}`};
   for(const k of['road','foot','indoor','steps'])for(const w of OSM.ways.filter(w=>w.k===k))s+=`<polyline points="${pp(w.n.map(id=>OSM.pts[id]).filter(Boolean))}" style="fill:none;${st[k]};stroke-linecap:round;stroke-linejoin:round"/>`;
-  const sel=new Set(dest?.bid||[]);
-  for(const b of OSM.buildings){const on=sel.has(b.id);s+=`<polygon points="${pp(b.c)}" style="fill:${on?'#ffd400':'light-dark(#d9d2c3,#34302a)'};stroke:${on?'#111':'light-dark(#a99f8c,#4a443b)'};stroke-width:${sw*(on?3:1)}"><title>${esc(b.name||'건물')}</title></polygon>`}
+  const sel=new Set(dest?.bid||[]),camp=new Set(PLACES.flatMap(p=>p.bid||[]));
+  for(const b of OSM.buildings){const on=sel.has(b.id);s+=`<polygon points="${pp(b.c)}" style="fill:${on?'#ffd400':camp.has(b.id)?'light-dark(#cfc4ad,#3d372e)':'light-dark(#e6e2d8,#242220)'};stroke:${on?'#111':'light-dark(#a99f8c,#4a443b)'};stroke-width:${sw*(on?3:1)}"><title>${esc(b.name||'건물')}</title></polygon>`}
   if(ROUTE&&!ROUTE.fail){const c=[ROUTE.start,...ROUTE.path.map(id=>OSM.pts[id]),ROUTE.end];s+=`<polyline points="${pp(c)}" style="fill:none;stroke:#111;stroke-width:${sw*11};stroke-linecap:round;stroke-linejoin:round"/><polyline points="${pp(c)}" style="fill:none;stroke:#ffd400;stroke-width:${sw*6};stroke-linecap:round;stroke-linejoin:round"/>`;
     if(stepIdx>=0&&ROUTE.steps[stepIdx]){const[x,y]=xy(...ROUTE.steps[stepIdx].at);s+=`<circle cx="${x}" cy="${y}" r="${sw*14}" style="fill:none;stroke:#0047c8;stroke-width:${sw*4}"/>`}}
   for(const p of OSM.points){const[x,y]=xy(p.lat,p.lon);if(p.k==='elevator')s+=`<rect x="${x-sw*5}" y="${y-sw*5}" width="${sw*10}" height="${sw*10}" fill="#0047c8"><title>엘리베이터</title></rect>`;else if(p.k==='entrance')s+=`<circle cx="${x}" cy="${y}" r="${sw*(p.wc==='yes'?5:3.5)}" fill="${p.wc==='yes'?'#0a7a3d':'#6b6b6b'}"><title>출입구${p.wc==='yes'?' (휠체어 가능)':''}</title></circle>`}
@@ -495,7 +495,7 @@ async function loadCampus(){
       p.osm=[ent.length&&`지도상 출입구 ${ent.length}곳${ent.some(e=>e.wc==='yes')?`(휠체어 가능 ${ent.filter(e=>e.wc==='yes').length})`:''}`,near.filter(x=>x.k==='elevator').length&&`근처 엘리베이터 ${near.filter(x=>x.k==='elevator').length}곳`].filter(Boolean).join(', ')}
   }
   /* 공식 목록에 없는 이름 있는 건물도 추가 */
-  OSM.buildings.filter(b=>b.name&&!PLACES.some(p=>p.bid?.includes(b.id))).slice(0,40).forEach(b=>{const id='osm'+b.id;PLACES.push({no:99,id,name:norm(b.name)||b.name,amen:'',bid:[b.id],ll:centroid(b.c)})});
+  /* 캠퍼스 밖 건물은 목록에 넣지 않고 지도에만 흐리게 그린다 */
   PL=Object.fromEntries(PLACES.map(p=>[p.id,p]));
   buildGraph();
   const matched=PLACES.filter(p=>p.no<99&&p.ll).length;
@@ -531,12 +531,15 @@ const SYS_ASSIST=()=>`너는 동국대학교 서울캠퍼스에서 장애학생�
 - 답은 ${prof==='deaf'?'화면에 글로 보인다':'소리로 읽힌다'}. 2~3문장, 짧고 구체적으로.
 - 목적지가 있으면 장소 목록의 id를 고른다. 목록에 없는 장소는 지어내지 않는다.
 - 경로를 자세히 설명하지 않는다. 경로는 앱이 실제 지도로 따로 계산한다. 목적지 정보와 주의 사항만 말한다.
+- 캠퍼스와 관계없는 질문, 인사, 잡담, "너는 누구야", "무슨 AI야" 같은 질문에도 친구처럼 자연스럽고 짧게 답한다. 이때 intent는 "other". 너를 묻는 질문에는 "곁"이라는 이름과, ${AI.mode()==='server'?(server?.model||'AI 모델'):'AI 모델'}로 동작한다는 것과, 할 수 있는 일(길 안내, 카메라로 읽기, 제보, 시간표)을 말한다.
+- 모르는 사실은 지어내지 않고 모른다고 말한다.
 - 열린 제보가 목적지에 관련되면 반드시 경고하고 대안을 말한다.
 - 사용자 유형(${P().label})에 맞춰 말한다: ${P().needs}.
 - 반드시 아래 JSON 하나만 출력한다.
 {"reply":"답","intent":"navigate|info|report|camera|other","destination":"장소 id 또는 null","warnings":["주의 사항"]}`;
+let HIST=[];
 function assistUser(q){
-  return `현재 시각: ${nowHM()} (${DAYS[new Date().getDay()]}요일)
+  return `${HIST.length?'최근 대화:\n'+HIST.map(h=>`사용자: ${h.q}\n곁: ${h.a}`).join('\n')+'\n\n':''}현재 시각: ${nowHM()} (${DAYS[new Date().getDay()]}요일)
 출발 위치: ${$('startSel').value==='gps'?'현재 GPS 위치':PL[$('startSel').value]?.name||'신공학관'}
 오늘 시간표: ${TIMETABLE.map(c=>`${c.t}-${c.e} ${c.c} (${c.room}${c.p?', id='+c.p:''})`).join(' / ')||'없음'}
 장소(id=이름: 정보): ${PLACES.filter(p=>p.no<99).map(p=>`${p.id}=${p.no<38?p.no+'번 ':''}${p.name}${placeInfo(p)?': '+placeInfo(p):''}`).join(' / ')}
@@ -555,6 +558,9 @@ function demoAssist(q){
   if(/프린트|프린터|인쇄|복사/.test(q))return mk(PL.lib,'중앙도서관은 전층에 프린터가 있고 B1층에 복사실이 있어요.');
   if(/증명서|발급/.test(q))return mk(PL.hyehwa,'무인발급기는 혜화관 1층, 본관 3층, 신공학관 9층, 문화관 1층, 중앙도서관 입구에 있어요. 혜화관으로 안내할게요.');
   if(hit)return mk(hit,`${hit.name}으로 안내할게요.`);
+  if(/누구|무슨\s*ai|어떤\s*ai|뭐야|너는|이름|소개/i.test(q))return{reply:'저는 동국대 장애학생을 돕는 캠퍼스 AI 비서 "곁"이에요. 지금은 AI 서버에 연결되지 않아 데모 모드로 답하고 있어요. 길 안내, 카메라로 앞 읽기, 막힌 길 제보, 시간표 확인을 도와드려요.',intent:'other',destination:null,warnings:[]};
+  if(/안녕|반가|고마|감사|하이|hello|hi/i.test(q))return{reply:'안녕하세요! 어디로 가고 싶은지, 무엇을 찾는지 말씀해 주세요.',intent:'other',destination:null,warnings:[]};
+  if(/뭐\s*할\s*수|기능|도움말|사용법/.test(q))return{reply:'다음 수업 강의실 안내, 건물까지 계단이나 차도를 피한 경로 계산, 카메라로 문과 표지판 읽기, 막힌 길 제보, 프린터나 화장실 같은 편의시설 찾기를 할 수 있어요.',intent:'other',destination:null,warnings:[]};
   return{reply:'잘 이해하지 못했어요. "다음 수업 어디야", "중앙도서관 가는 길", "프린터 어디 있어"처럼 말해 주세요.',intent:'other',destination:null,warnings:[]};
 }
 function addMsg(who,html){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=html;$('chat').prepend(d);return d}
@@ -573,6 +579,7 @@ function showRoute(R,card){
 async function assist(q){
   q=q.trim();if(!q)return;hush();addMsg('u',esc(q));
   const out=await run('assist',SYS_ASSIST(),assistUser(q),null,()=>demoAssist(q));
+  HIST=[...HIST,{q,a:String(out.reply||'').slice(0,200)}].slice(-4);
   const p=PL[out.destination];dest=p||null;
   let h=`<div>${esc(out.reply)}</div>`;
   if(out.intent==='navigate'&&p)h+=`<div class="go"><b>${esc(p.name)}까지 길 안내</b>${(out.warnings||[]).length?`<ul>${out.warnings.map(w=>`<li class="warn">${esc(w)}</li>`).join('')}</ul>`:''}<div class="go-route"></div></div>`;
