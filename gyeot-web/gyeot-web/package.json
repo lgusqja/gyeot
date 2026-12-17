@@ -1,0 +1,9 @@
+{
+  "name": "gyeot-campus",
+  "private": true,
+  "version": "0.2.0",
+  "description": "곁: 장애학생을 위한 캠퍼스 AI 동행 비서 (파밍톤 2026 프로토타입)",
+  "type": "module",
+  "scripts": { "dev": "vercel dev" },
+  "engines": { "node": ">=18" }
+}
